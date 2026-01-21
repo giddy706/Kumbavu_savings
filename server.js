@@ -15,17 +15,33 @@ app.use(bodyParser.json());
 console.log("Current Directory:", __dirname);
 console.log("Public Directory exists:", fs.existsSync(path.join(__dirname, 'public')));
 
-// Explicitly serve index.html for the root route
+// Explicitly serve index.html for the root route with fallbacks
 app.get('/', (req, res) => {
-    const indexPath = path.join(__dirname, 'public', 'index.html');
-    if (fs.existsSync(indexPath)) {
-        res.sendFile(indexPath);
+    const publicPath = path.join(__dirname, 'public', 'index.html');
+    const rootPath = path.join(__dirname, 'index.html');
+
+    if (fs.existsSync(publicPath)) {
+        res.sendFile(publicPath);
+    } else if (fs.existsSync(rootPath)) {
+        res.sendFile(rootPath);
     } else {
-        res.status(404).send("Error: public/index.html not found. Please ensure you uploaded the 'public' folder.");
+        res.status(404).send(`
+            <h1>Website Files Not Found</h1>
+            <p>The server is running, but it cannot find your <b>index.html</b> file.</p>
+            <p>Current directory content: [${fs.readdirSync(__dirname).join(', ')}]</p>
+            <p>Please ensure you uploaded the <b>public</b> folder to GitHub, or at least the <b>index.html</b> file into the main folder.</p>
+        `);
     }
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(__dirname)); // Fallback to root for static files
+
+// Smart CSS/JS redirection in case folders were uploaded incorrectly (flattened)
+app.use('/css', express.static(path.join(__dirname, 'public', 'css')));
+app.use('/css', express.static(path.join(__dirname, 'css')));
+app.use('/js', express.static(path.join(__dirname, 'public', 'js')));
+app.use('/js', express.static(path.join(__dirname, 'js')));
 
 // Helper to read DB
 const readDB = () => {
